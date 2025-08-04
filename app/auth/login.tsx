@@ -1,6 +1,6 @@
 import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import { useState } from 'react';
-import { loginUser } from '../utils/api';
+import { loginUser } from '..\utils\api.ts';
 import { useRouter } from 'expo-router';
 
 export default function Login() {
@@ -21,7 +21,7 @@ export default function Login() {
       if (res.token) {
         Alert.alert('Success', 'Logged in successfully!');
         // Navigate to home or dashboard
-        router.push('/home'); // make sure this route exists
+        router.push('/tabs/profile'); // make sure this route exists
       } else {
         Alert.alert('Login Failed', res.message || 'Invalid credentials');
       }
