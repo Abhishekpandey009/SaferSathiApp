@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
+import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import { useState } from 'react';
-import { Alert, Button, StyleSheet, Text, TextInput, View } from 'react-native';
-import { loginUser } from '../../utils/api';
+import { loginUser } from '..\utils\api.ts';
+import { useRouter } from 'expo-router';
 
 export default function Login() {
   const router = useRouter();
