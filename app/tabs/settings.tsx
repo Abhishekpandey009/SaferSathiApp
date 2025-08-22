@@ -12,10 +12,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import SafetyService from '../../utils/safetyService';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  
+  const safetyService = new SafetyService();
+
   const [notificationSettings, setNotificationSettings] = useState({
     emergencyAlerts: true,
     locationUpdates: true,
@@ -169,6 +171,21 @@ export default function SettingsScreen() {
       {/* Notification Settings */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Notifications</Text>
+        
+        {/* Notification Status */}
+        <View style={[styles.settingItem, { backgroundColor: '#FFF3E0' }]}>
+          <Ionicons name="information-circle" size={24} color="#F57C00" />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.settingTitle, { color: '#F57C00' }]}>
+              Notification Status
+            </Text>
+            <Text style={[styles.settingSubtitle, { fontSize: 12 }]}>
+              {safetyService.isNotificationSupported() 
+                ? 'Full notifications available' 
+                : 'Limited in Expo Go - Use development build for full features'}
+            </Text>
+          </View>
+        </View>
         
         <SettingItem
           icon="alert-circle"

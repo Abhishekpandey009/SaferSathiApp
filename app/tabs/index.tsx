@@ -16,6 +16,11 @@ export default function Home() {
     loadUserData();
     checkBatteryLevel();
     loadEmergencyContacts();
+    
+    // Show notification info if needed
+    setTimeout(() => {
+      safetyService.showNotificationInfo();
+    }, 2000); // Delay to avoid blocking initial load
   }, []);
 
   const loadUserData = async () => {

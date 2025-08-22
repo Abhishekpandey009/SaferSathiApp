@@ -1,7 +1,7 @@
 // utils/safetyService.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import * as Notifications from 'expo-notifications';
+import { Alert, Platform } from 'react-native';
 
 interface EmergencyContact {
   id: string;
@@ -158,14 +158,15 @@ class SafetyService {
 
   async sendCheckInReminder(): Promise<void> {
     try {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Safety Check-in',
-          body: 'Time for your scheduled safety check-in. Tap to confirm you\'re safe.',
-          data: { type: 'CHECK_IN_REMINDER' },
-        },
-        trigger: null, // Show immediately
-      });
+      // Use native alerts instead of notifications for Expo Go compatibility
+      Alert.alert(
+        'Safety Check-in',
+        'Time for your scheduled safety check-in. Tap "I\'m Safe" to confirm you\'re safe.',
+        [
+          { text: 'Not Now', style: 'cancel' },
+          { text: 'I\'m Safe', onPress: () => this.confirmCheckIn() }
+        ]
+      );
     } catch (error) {
       console.error('Failed to send check-in reminder:', error);
     }
@@ -334,6 +335,21 @@ class SafetyService {
   async enableBatteryLowAlert(threshold: number = 20): Promise<void> {
     // This would set up monitoring for battery level
     console.log(`Battery low alert enabled for ${threshold}%`);
+  }
+
+  // Utility function to check if notifications are available
+  isNotificationSupported(): boolean {
+    // Since we removed expo-notifications, notifications are not supported in this version
+    return false;
+  }
+
+  // Show info about notification limitations in Expo Go
+  showNotificationInfo(): void {
+    Alert.alert(
+      'Notification Notice',
+      'This app uses native alerts instead of push notifications for Expo Go compatibility.\n\nFor full notification features, consider using a development build.',
+      [{ text: 'OK' }]
+    );
   }
 }
 
