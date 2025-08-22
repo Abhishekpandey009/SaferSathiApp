@@ -1,8 +1,12 @@
+// abhishekpandey009/safersathiapp/SaferSathiApp-2f8b3d804e9cfadccf6b904e39c5d69e943f4afe/app/auth/register.tsx
+
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView } from 'react-native';
-import axios from 'axios';
+import { useRouter } from 'expo-router';
+import { registerUser } from '../../utils/api'; // Correct: Import the api utility
 
-const RegisterScreen = ({ navigation }: any) => {
+const RegisterScreen = () => {
+  const router = useRouter(); // Use the useRouter hook for navigation
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -19,30 +23,29 @@ const RegisterScreen = ({ navigation }: any) => {
     const { name, phone, email, password, confirmPassword } = formData;
 
     if (!name || !phone || !email || !password || !confirmPassword) {
-      Alert.alert('All fields are required');
+      Alert.alert('Error', 'All fields are required');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Passwords do not match');
+      Alert.alert('Error', 'Passwords do not match');
       return;
     }
 
     try {
-      const response = await axios.post('http://10.201.202.199:5000/api/register', {
+      // Use the registerUser function from the API utility
+      const response = await registerUser({
         name,
         phone,
         email,
         password,
       });
 
-      if (response.status === 201 || response.status === 200) {
-        Alert.alert('Registration successful');
-        navigation.navigate('Login');
-      }
+      Alert.alert('Success', 'Registration successful');
+      router.push('/auth/login'); // Navigate to login screen after successful registration
     } catch (error: any) {
-      console.error(error.response?.data || error.message);
-      Alert.alert('Registration failed', error.response?.data?.message || 'Please try again later');
+      console.error('Registration error:', error);
+      Alert.alert('Registration Failed', error.message || 'Please try again later');
     }
   };
 
@@ -57,38 +60,39 @@ const RegisterScreen = ({ navigation }: any) => {
       />
       <TextInput
         style={styles.input}
-        placeholder="Phone"
+        placeholder="Phone Number"
         value={formData.phone}
-        keyboardType="phone-pad"
         onChangeText={(value) => handleChange('phone', value)}
+        keyboardType="phone-pad"
       />
       <TextInput
         style={styles.input}
         placeholder="Email"
         value={formData.email}
-        keyboardType="email-address"
         onChangeText={(value) => handleChange('email', value)}
+        keyboardType="email-address"
+        autoCapitalize="none"
       />
       <TextInput
         style={styles.input}
         placeholder="Password"
         value={formData.password}
-        secureTextEntry
         onChangeText={(value) => handleChange('password', value)}
+        secureTextEntry
       />
       <TextInput
         style={styles.input}
         placeholder="Confirm Password"
         value={formData.confirmPassword}
-        secureTextEntry
         onChangeText={(value) => handleChange('confirmPassword', value)}
+        secureTextEntry
       />
       <TouchableOpacity style={styles.button} onPress={handleRegister}>
         <Text style={styles.buttonText}>Register</Text>
       </TouchableOpacity>
       <Text style={styles.linkText}>
         Already have an account?{' '}
-        <Text style={styles.link} onPress={() => navigation.navigate('Login')}>
+        <Text style={styles.link} onPress={() => router.push('/auth/login')}>
           Login
         </Text>
       </Text>
@@ -97,44 +101,47 @@ const RegisterScreen = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 20,
-    paddingTop: 50,
-    backgroundColor: '#fff',
-    flexGrow: 1,
-  },
-  heading: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 15,
-  },
-  button: {
-    backgroundColor: '#007AFF',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  linkText: {
-    textAlign: 'center',
-    marginTop: 15,
-  },
-  link: {
-    color: '#007AFF',
-    fontWeight: '600',
-  },
+    container: {
+        flexGrow: 1,
+        justifyContent: 'center',
+        padding: 20,
+        backgroundColor: '#f5f5f5',
+    },
+    heading: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        marginBottom: 40,
+        textAlign: 'center',
+    },
+    input: {
+        height: 50,
+        borderColor: '#ccc',
+        borderWidth: 1,
+        borderRadius: 8,
+        marginBottom: 15,
+        paddingHorizontal: 15,
+        backgroundColor: '#fff',
+    },
+    button: {
+        backgroundColor: '#007bff',
+        padding: 15,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginBottom: 20,
+    },
+    buttonText: {
+        color: '#fff',
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    linkText: {
+        textAlign: 'center',
+        fontSize: 16,
+    },
+    link: {
+        color: '#007bff',
+        fontWeight: 'bold',
+    },
 });
 
 export default RegisterScreen;

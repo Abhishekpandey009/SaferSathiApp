@@ -1,29 +1,39 @@
 // app/tabs/_layout.tsx
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
 
 export default function TabsLayout() {
   return (
-    <Tabs>
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: '#2196F3',
+        tabBarInactiveTintColor: '#666',
+        tabBarStyle: {
+          backgroundColor: 'white',
+          borderTopWidth: 1,
+          borderTopColor: '#e0e0e0',
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
+          title: 'Safety Hub',
+          tabBarIcon: ({ color, size }) => <Ionicons name="shield-checkmark-outline" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="find"
         options={{
-          title: 'Find Ride',
-          tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" size={size} color={color} />,
+          title: 'Contacts',
+          tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="offer"
         options={{
-          title: 'Offer Ride',
-          tabBarIcon: ({ color, size }) => <Ionicons name="car-outline" size={size} color={color} />,
+          title: 'Safe Routes',
+          tabBarIcon: ({ color, size }) => <Ionicons name="navigate-outline" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -33,7 +43,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color} />,
         }}
       />
-            <Tabs.Screen
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
