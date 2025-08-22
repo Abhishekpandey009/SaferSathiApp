@@ -1,10 +1,48 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import SafetyService from '../../utils/safetyService';
 
 export default function Home() {
   const [isLocationSharing, setIsLocationSharing] = useState(false);
   const [userName, setUserName] = useState('User');
+  const [batteryLevel, setBatteryLevel] = useState(100);
+  const [lastCheckIn, setLastCheckIn] = useState<Date | null>(null);
+  const [emergencyContactsCount, setEmergencyContactsCount] = useState(0);
+
+  const safetyService = SafetyService.getInstance();
+
+  useEffect(() => {
+    loadUserData();
+    checkBatteryLevel();
+    loadEmergencyContacts();
+  }, []);
+
+  const loadUserData = async () => {
+    try {
+      setUserName('User'); // Placeholder
+    } catch (error) {
+      console.error('Failed to load user data:', error);
+    }
+  };
+
+  const checkBatteryLevel = async () => {
+    try {
+      const level = await safetyService.checkBatteryLevel();
+      setBatteryLevel(level);
+    } catch (error) {
+      console.error('Failed to check battery level:', error);
+    }
+  };
+
+  const loadEmergencyContacts = async () => {
+    try {
+      const contacts = await safetyService.getEmergencyContacts();
+      setEmergencyContactsCount(contacts.filter(c => c.isActive).length);
+    } catch (error) {
+      console.error('Failed to load emergency contacts:', error);
+    }
+  };
 
   const handleSOS = () => {
     Alert.alert(
@@ -17,19 +55,47 @@ export default function Home() {
     );
   };
 
-  const sendSOSAlert = () => {
-    // TODO: Implement actual SOS functionality
-    Alert.alert('SOS Sent!', 'Emergency alert sent to your trusted contacts with your current location.');
+  const sendSOSAlert = async () => {
+    try {
+      const success = await safetyService.sendSOSAlert();
+      if (success) {
+        Alert.alert('SOS Sent!', 'Emergency alert sent to your trusted contacts with your current location.');
+      } else {
+        Alert.alert('Failed', 'Failed to send SOS alert. Please check your emergency contacts.');
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Something went wrong while sending the SOS alert.');
+    }
   };
 
-  const toggleLocationSharing = () => {
-    setIsLocationSharing(!isLocationSharing);
-    Alert.alert(
-      isLocationSharing ? 'Location Sharing Stopped' : 'Location Sharing Started',
-      isLocationSharing 
-        ? 'Your location is no longer being shared.' 
-        : 'Your location is now being shared with trusted contacts.'
-    );
+  const toggleLocationSharing = async () => {
+    try {
+      if (isLocationSharing) {
+        await safetyService.stopLocationSharing();
+        setIsLocationSharing(false);
+        Alert.alert('Location Sharing Stopped', 'Your location is no longer being shared.');
+      } else {
+        const success = await safetyService.startLocationSharing();
+        if (success) {
+          setIsLocationSharing(true);
+          Alert.alert('Location Sharing Started', 'Your location is now being shared with trusted contacts.');
+        } else {
+          Alert.alert('Permission Required', 'Location permission is required for this feature.');
+        }
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to toggle location sharing.');
+    }
+  };
+
+  const handleQuickCheckIn = async () => {
+    try {
+      await safetyService.confirmCheckIn();
+      setLastCheckIn(new Date());
+      Alert.alert('Check-in Sent', 'Your safety status has been shared with your contacts.');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to send check-in.');
+    }
   };
 
   return (
