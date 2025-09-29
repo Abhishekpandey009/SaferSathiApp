@@ -37,3 +37,4 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+\n# Do not commit secrets\nbackend/.env\nbackend/.env.*\n

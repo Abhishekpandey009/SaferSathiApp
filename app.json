@@ -1,23 +1,34 @@
 {
   "expo": {
-    "name": "SaferSathiApp",
+    "name": "SaferSathi",
     "slug": "SaferSathiApp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "safersathiapp",
+    "icon": "./assets/images/OIP.webp",
+    "scheme": "safersathi",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "description": "Your trusted safety companion - Navigate safely, stay connected with emergency contacts, and get help when you need it most.",
+    "primaryColor": "#9C27B0",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#9C27B0"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.safersathi.app"
+      "softwareKeyboardLayoutMode": "resize",
+      "package": "com.safersathi.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "CALL_PHONE",
+        "READ_CONTACTS",
+        "SEND_SMS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -32,10 +43,16 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#9C27B0"
         }
-      ]
+      ],
+      "expo-updates"
     ],
+    "updates": {
+      "enabled": true,
+      "checkOnLaunch": "NEVER"
+    },
+    "runtimeVersion": "1.0.0",
     "experiments": {
       "typedRoutes": true
     },

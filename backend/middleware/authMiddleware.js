@@ -16,9 +16,11 @@ const authMiddleware = (req, res, next) => {
   }
 
   try {
-    // Correct: Use JWT_SECRET from environment variables for verification
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // The payload you signed is attached to req.user
+    // Use JWT_SECRET with safe fallback for dev
+    const secret = process.env.JWT_SECRET || 'your_secret_key';
+    const decoded = jwt.verify(token, secret);
+  // Normalize shape across codebase
+  req.user = { ...decoded, _id: decoded.id || decoded._id, userId: decoded.id || decoded._id };
     next();
   } catch (error) {
     res.status(400).json({ message: 'Invalid token' });
