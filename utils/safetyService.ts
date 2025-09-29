@@ -1,7 +1,7 @@
 // utils/safetyService.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { Alert, Platform } from 'react-native';
+import { Alert } from 'react-native';
 
 interface EmergencyContact {
   id: string;
@@ -106,11 +106,11 @@ class SafetyService {
 
   async startLocationSharing(): Promise<boolean> {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
+      const { status: fgStatus } = await Location.requestForegroundPermissionsAsync();
+      const { status: bgStatus } = await Location.requestBackgroundPermissionsAsync();
+      if (fgStatus !== 'granted' || bgStatus !== 'granted') {
         return false;
       }
-
       this.isLocationSharing = true;
       
       // Start background location updates
@@ -200,42 +200,35 @@ class SafetyService {
     }
   }
 
-  // Contact Management
+  // Emergency Contacts Persistence
   async getEmergencyContacts(): Promise<EmergencyContact[]> {
     try {
-      const contacts = await AsyncStorage.getItem('emergencyContacts');
-      return contacts ? JSON.parse(contacts) : [];
+      const contactsJson = await AsyncStorage.getItem('emergencyContacts');
+      if (contactsJson) {
+        return JSON.parse(contactsJson);
+      }
+      return [];
     } catch (error) {
-      console.error('Failed to get emergency contacts:', error);
       return [];
     }
   }
 
-  async saveEmergencyContacts(contacts: EmergencyContact[]): Promise<void> {
-    try {
-      await AsyncStorage.setItem('emergencyContacts', JSON.stringify(contacts));
-    } catch (error) {
-      console.error('Failed to save emergency contacts:', error);
-      throw error;
-    }
+  async addEmergencyContact(contact: EmergencyContact): Promise<void> {
+    const contacts = await this.getEmergencyContacts();
+    contacts.push(contact);
+    await AsyncStorage.setItem('emergencyContacts', JSON.stringify(contacts));
   }
 
-  async addEmergencyContact(contact: Omit<EmergencyContact, 'id'>): Promise<string> {
-    try {
-      const contacts = await this.getEmergencyContacts();
-      const newContact: EmergencyContact = {
-        ...contact,
-        id: Date.now().toString(),
-      };
-      
-      contacts.push(newContact);
-      await this.saveEmergencyContacts(contacts);
-      
-      return newContact.id;
-    } catch (error) {
-      console.error('Failed to add emergency contact:', error);
-      throw error;
-    }
+  async deleteEmergencyContact(contactId: string): Promise<void> {
+    const contacts = await this.getEmergencyContacts();
+    const updated = contacts.filter(c => c.id !== contactId);
+    await AsyncStorage.setItem('emergencyContacts', JSON.stringify(updated));
+  }
+
+  async updateEmergencyContact(updatedContact: EmergencyContact): Promise<void> {
+    const contacts = await this.getEmergencyContacts();
+    const updated = contacts.map(c => c.id === updatedContact.id ? updatedContact : c);
+    await AsyncStorage.setItem('emergencyContacts', JSON.stringify(updated));
   }
 
   // Safety Scoring for Routes

@@ -16,12 +16,28 @@ const generateToken = (id) => {
 // @access Public
 exports.registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    let { name, email, password, phone } = req.body || {};
 
-    // Check if user exists
+    // Basic validation
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email and password are required" });
+    }
+
+    email = String(email).toLowerCase().trim();
+    if (typeof phone === 'string') phone = phone.trim();
+
+    // Check if user exists by email
     const userExists = await User.findOne({ email });
     if (userExists) {
-      return res.status(400).json({ message: "User already exists" });
+      return res.status(400).json({ message: "Email already in use" });
+    }
+
+    // Optionally check phone if provided
+    if (phone) {
+      const phoneExists = await User.findOne({ phone });
+      if (phoneExists) {
+        return res.status(400).json({ message: "Phone already in use" });
+      }
     }
 
     // Hash password
@@ -33,20 +49,25 @@ exports.registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      ...(phone ? { phone } : {}),
     });
 
     if (user) {
-      res.status(201).json({
+      return res.status(201).json({
         _id: user.id,
         name: user.name,
         email: user.email,
         token: generateToken(user._id),
       });
-    } else {
-      res.status(400).json({ message: "Invalid user data" });
     }
+    return res.status(400).json({ message: "Invalid user data" });
   } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
+    // Handle duplicate key errors gracefully
+    if (error && (error.code === 11000 || error.name === 'MongoServerError')) {
+      const field = error.keyPattern ? Object.keys(error.keyPattern)[0] : (error.keyValue ? Object.keys(error.keyValue)[0] : 'field');
+      return res.status(400).json({ message: `${field === 'email' ? 'Email' : field === 'phone' ? 'Phone' : 'Field'} already in use` });
+    }
+    return res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
@@ -55,23 +76,26 @@ exports.registerUser = async (req, res) => {
 // @access Public
 exports.loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    let { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+    email = String(email).toLowerCase().trim();
 
     // Check user
     const user = await User.findOne({ email });
 
     if (user && (await bcrypt.compare(password, user.password))) {
-      res.json({
+      return res.json({
         _id: user.id,
         name: user.name,
         email: user.email,
         token: generateToken(user._id),
       });
-    } else {
-      res.status(401).json({ message: "Invalid email or password" });
     }
+    return res.status(401).json({ message: "Invalid email or password" });
   } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
+    return res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 

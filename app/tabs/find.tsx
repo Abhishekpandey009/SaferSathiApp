@@ -1,6 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Colors } from '../../constants/Colors';
+import { useColorScheme } from '../../hooks/useColorScheme';
+import SafetyService from '../../utils/safetyService';
 
 interface Contact {
   id: string;
@@ -11,61 +14,47 @@ interface Contact {
 }
 
 export default function TrustedContacts() {
-  const [contacts, setContacts] = useState<Contact[]>([
-    {
-      id: '1',
-      name: 'Mom',
-      phone: '+91 98765 43210',
-      relationship: 'Mother',
-      isActive: true,
-    },
-    {
-      id: '2',
-      name: 'Dad',
-      phone: '+91 98765 43211',
-      relationship: 'Father',
-      isActive: true,
-    },
-    {
-      id: '3',
-      name: 'Best Friend',
-      phone: '+91 98765 43212',
-      relationship: 'Friend',
-      isActive: false,
-    },
-  ]);
-
+  const colorScheme = useColorScheme();
+  const themeColors = Colors[colorScheme || 'light'];
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [showAddContact, setShowAddContact] = useState(false);
   const [newContact, setNewContact] = useState({
     name: '',
     phone: '',
     relationship: '',
+    isActive: true,
   });
+  const safetyService = SafetyService.getInstance();
 
-  const addContact = () => {
-    if (!newContact.name || !newContact.phone) {
-      Alert.alert('Error', 'Please fill in all required fields');
-      return;
-    }
+  useEffect(() => {
+    const loadContacts = async () => {
+      const saved = await safetyService.getEmergencyContacts();
+      setContacts(saved);
+    };
+    loadContacts();
+  }, []);
 
+  const handleAddContact = async () => {
     const contact: Contact = {
       id: Date.now().toString(),
-      name: newContact.name,
-      phone: newContact.phone,
-      relationship: newContact.relationship || 'Contact',
-      isActive: true,
+      ...newContact,
     };
-
-    setContacts([...contacts, contact]);
-    setNewContact({ name: '', phone: '', relationship: '' });
+    await safetyService.addEmergencyContact(contact);
+    const updated = await safetyService.getEmergencyContacts();
+    setContacts(updated);
     setShowAddContact(false);
+    setNewContact({ name: '', phone: '', relationship: '', isActive: true });
     Alert.alert('Success', 'Contact added successfully!');
   };
 
-  const toggleContactStatus = (id: string) => {
-    setContacts(contacts.map(contact => 
-      contact.id === id ? { ...contact, isActive: !contact.isActive } : contact
-    ));
+  const toggleContactStatus = async (id: string) => {
+    const contactToUpdate = contacts.find(contact => contact.id === id);
+    if (contactToUpdate) {
+      const updatedContact = { ...contactToUpdate, isActive: !contactToUpdate.isActive };
+      await safetyService.updateEmergencyContact(updatedContact);
+      const updatedContacts = await safetyService.getEmergencyContacts();
+      setContacts(updatedContacts);
+    }
   };
 
   const removeContact = (id: string) => {
@@ -74,8 +63,10 @@ export default function TrustedContacts() {
       'Are you sure you want to remove this contact?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => {
-          setContacts(contacts.filter(contact => contact.id !== id));
+        { text: 'Remove', style: 'destructive', onPress: async () => {
+          await safetyService.deleteEmergencyContact(id);
+          const updated = await safetyService.getEmergencyContacts();
+          setContacts(updated);
         }}
       ]
     );
@@ -86,50 +77,53 @@ export default function TrustedContacts() {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: themeColors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Trusted Contacts</Text>
-        <Text style={styles.headerSubtitle}>Manage your emergency contact network</Text>
+      <View style={[styles.header, { backgroundColor: "#2196F3" }]}>
+        <Text style={[styles.headerTitle, { color: "white" }]}>Trusted Contacts</Text>
+        <Text style={[styles.headerSubtitle, { color: "white" }]}>Manage your emergency contact network</Text>
       </View>
 
       {/* Add Contact Button */}
       <TouchableOpacity 
-        style={styles.addButton} 
+        style={[styles.addButton, { backgroundColor: themeColors.card }] } 
         onPress={() => setShowAddContact(!showAddContact)}
       >
-        <Ionicons name="add-circle-outline" size={24} color="#2196F3" />
-        <Text style={styles.addButtonText}>Add New Contact</Text>
+        <Ionicons name="add-circle-outline" size={24} color={themeColors.tint} />
+        <Text style={[styles.addButtonText, { color: themeColors.tint }]}>Add New Contact</Text>
       </TouchableOpacity>
 
       {/* Add Contact Form */}
       {showAddContact && (
-        <View style={styles.addForm}>
+        <View style={[styles.addForm, { backgroundColor: themeColors.card }] }>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: themeColors.background, color: themeColors.text, borderColor: themeColors.icon }]}
             placeholder="Contact Name *"
+            placeholderTextColor={themeColors.icon}
             value={newContact.name}
             onChangeText={(text) => setNewContact({...newContact, name: text})}
           />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: themeColors.background, color: themeColors.text, borderColor: themeColors.icon }]}
             placeholder="Phone Number *"
+            placeholderTextColor={themeColors.icon}
             value={newContact.phone}
             onChangeText={(text) => setNewContact({...newContact, phone: text})}
             keyboardType="phone-pad"
           />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: themeColors.background, color: themeColors.text, borderColor: themeColors.icon }]}
             placeholder="Relationship (e.g., Mother, Friend)"
+            placeholderTextColor={themeColors.icon}
             value={newContact.relationship}
             onChangeText={(text) => setNewContact({...newContact, relationship: text})}
           />
           <View style={styles.formButtons}>
-            <TouchableOpacity style={styles.cancelButton} onPress={() => setShowAddContact(false)}>
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+            <TouchableOpacity style={[styles.cancelButton, { borderColor: themeColors.icon }]} onPress={() => setShowAddContact(false)}>
+              <Text style={[styles.cancelButtonText, { color: themeColors.icon }]}>Cancel</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.saveButton} onPress={addContact}>
-              <Text style={styles.saveButtonText}>Add Contact</Text>
+            <TouchableOpacity style={[styles.saveButton, { backgroundColor: themeColors.tint }]} onPress={handleAddContact}>
+              <Text style={[styles.saveButtonText, { color: themeColors.background }]}>Add Contact</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -137,19 +131,19 @@ export default function TrustedContacts() {
 
       {/* Contacts List */}
       <View style={styles.contactsList}>
-        <Text style={styles.sectionTitle}>Your Trusted Contacts ({contacts.filter(c => c.isActive).length} active)</Text>
+        <Text style={[styles.sectionTitle, { color: themeColors.text }]}>Your Trusted Contacts ({contacts.filter(c => c.isActive).length} active)</Text>
         
         {contacts.map((contact) => (
-          <View key={contact.id} style={styles.contactCard}>
+          <View key={contact.id} style={[styles.contactCard, { backgroundColor: themeColors.card }] }>
             <View style={styles.contactInfo}>
               <View style={styles.contactHeader}>
-                <Text style={styles.contactName}>{contact.name}</Text>
-                <View style={[styles.statusBadge, { backgroundColor: contact.isActive ? '#4CAF50' : '#FF9800' }]}>
-                  <Text style={styles.statusText}>{contact.isActive ? 'Active' : 'Inactive'}</Text>
+                <Text style={[styles.contactName, { color: themeColors.text }]}>{contact.name}</Text>
+                <View style={[styles.statusBadge, { backgroundColor: contact.isActive ? themeColors.tint : themeColors.icon }] }>
+                  <Text style={[styles.statusText, { color: themeColors.background }]}>{contact.isActive ? 'Active' : 'Inactive'}</Text>
                 </View>
               </View>
-              <Text style={styles.contactPhone}>{contact.phone}</Text>
-              <Text style={styles.contactRelationship}>{contact.relationship}</Text>
+              <Text style={[styles.contactPhone, { color: themeColors.icon }]}>{contact.phone}</Text>
+              <Text style={[styles.contactRelationship, { color: themeColors.icon }]}>{contact.relationship}</Text>
             </View>
             
             <View style={styles.contactActions}>
@@ -157,7 +151,7 @@ export default function TrustedContacts() {
                 style={styles.actionButton}
                 onPress={() => testContact(contact)}
               >
-                <Ionicons name="send-outline" size={20} color="#2196F3" />
+                <Ionicons name="send-outline" size={20} color={themeColors.tint} />
               </TouchableOpacity>
               
               <TouchableOpacity 
@@ -167,7 +161,7 @@ export default function TrustedContacts() {
                 <Ionicons 
                   name={contact.isActive ? "toggle" : "toggle-outline"} 
                   size={20} 
-                  color={contact.isActive ? "#4CAF50" : "#666"} 
+                  color={contact.isActive ? themeColors.tint : themeColors.icon} 
                 />
               </TouchableOpacity>
               
@@ -183,9 +177,9 @@ export default function TrustedContacts() {
       </View>
 
       {/* Emergency Info */}
-      <View style={styles.infoSection}>
-        <Ionicons name="information-circle-outline" size={24} color="#2196F3" />
-        <Text style={styles.infoText}>
+      <View style={[styles.infoSection, { backgroundColor: themeColors.card }] }>
+        <Ionicons name="information-circle-outline" size={24} color={themeColors.tint} />
+        <Text style={[styles.infoText, { color: themeColors.tint }] }>
           Active contacts will receive emergency alerts with your location when you use the SOS feature.
         </Text>
       </View>
@@ -202,6 +196,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#2196F3',
     padding: 20,
     paddingTop: 50,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
   headerTitle: {
     fontSize: 24,
@@ -220,12 +216,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     margin: 20,
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 50,
     elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
+  boxShadow: '0px 1px 2.22px rgba(0,0,0,0.22)',
   },
   addButtonText: {
     fontSize: 16,
@@ -238,17 +231,14 @@ const styles = StyleSheet.create({
     margin: 20,
     marginTop: 0,
     padding: 20,
-    borderRadius: 10,
+    borderRadius: 50,
     elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
+  boxShadow: '0px 1px 2.22px rgba(0,0,0,0.22)',
   },
   input: {
     borderWidth: 1,
     borderColor: '#ddd',
-    borderRadius: 8,
+    borderRadius: 30,
     padding: 12,
     marginBottom: 15,
     fontSize: 16,
@@ -260,7 +250,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 30,
     borderWidth: 1,
     borderColor: '#ddd',
     marginRight: 10,
@@ -273,7 +263,7 @@ const styles = StyleSheet.create({
   saveButton: {
     flex: 1,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 30,
     backgroundColor: '#2196F3',
     marginLeft: 10,
     alignItems: 'center',
@@ -295,15 +285,12 @@ const styles = StyleSheet.create({
   contactCard: {
     backgroundColor: 'white',
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 30,
     marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
+  boxShadow: '0px 1px 2.22px rgba(0,0,0,0.22)',
   },
   contactInfo: {
     flex: 1,
@@ -322,7 +309,7 @@ const styles = StyleSheet.create({
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 30,
   },
   statusText: {
     fontSize: 12,
@@ -352,7 +339,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E3F2FD',
     margin: 20,
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 50,
   },
   infoText: {
     flex: 1,
